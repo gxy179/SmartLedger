@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}数据管理 - SmartLedger{% endblock %}
+{% block page_title %}数据管理{% endblock %}
+
+{% block top_actions %}
+<button class="btn btn-danger" onclick="clearAllData()">
+    <i class="ri-delete-bin-line"></i> 清空数据
+</button>
+{% endblock %}
+
+{% block content %}
+<div class="upload-section">
+    <div class="card upload-card">
+        <div class="upload-area" id="uploadArea">
+            <i class="ri-upload-cloud-2-line upload-icon"></i>
+            <h3>上传财务数据文件</h3>
+            <p>支持 .xlsx / .xls / .csv 格式</p>
+            <p class="upload-hint">拖拽文件到此处，或点击选择文件</p>
+            <input type="file" id="fileInput" accept=".csv,.xlsx,.xls" hidden>
+            <button class="btn btn-primary" onclick="document.getElementById('fileInput').click()">
+                <i class="ri-folder-open-line"></i> 选择文件
+            </button>
+        </div>
+        <div class="upload-progress" id="uploadProgress" style="display:none">
+            <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+            <p id="uploadStatus">正在上传...</p>
+        </div>
+    </div>
+
+    <div class="card tips-card">
+        <h3><i class="ri-lightbulb-line"></i> 文件格式说明</h3>
+        <ul>
+            <li>文件需包含 <strong>描述/摘要</strong> 列（必需）</li>
+            <li>建议包含 <strong>日期、金额</strong> 列</li>
+            <li>支持 <strong>借方/贷方</strong> 双列金额格式</li>
+            <li>系统会自动识别列名并智能分类</li>
+            <li>支持 UTF-8 / GBK 编码的 CSV 文件</li>
+        </ul>
+    </div>
+</div>
+
+<div class="card" style="margin-top:20px">
+    <div class="card-header">
+        <h3>交易记录</h3>
+        <div class="filter-bar">
+            <select id="filterType" onchange="loadTransactions()">
+                <option value="">全部类型</option>
+                <option value="income">收入</option>
+                <option value="expense">支出</option>
+            </select>
+            <input type="text" id="filterKeyword" placeholder="搜索描述..." onkeyup="debounceSearch()">
+        </div>
+    </div>
+    <div class="table-wrapper">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>日期</th>
+                    <th>描述</th>
+                    <th>类型</th>
+                    <th>分类</th>
+                    <th>金额</th>
+                    <th>状态</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody id="transactionBody">
+                <tr><td colspan="7" class="empty-hint">暂无数据，请上传文件或生成演示数据</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="pagination" id="pagination"></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/upload.js"></script>
+{% endblock %}

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}SmartLedger{% endblock %}</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/remixicon@4.1.0/fonts/remixicon.css">
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+    {% block head %}{% endblock %}
+</head>
+<body>
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <i class="ri-line-chart-line"></i>
+            <h1>SmartLedger</h1>
+        </div>
+        <nav class="sidebar-nav">
+            <a href="/" class="nav-item {% if active == 'dashboard' %}active{% endif %}">
+                <i class="ri-dashboard-3-line"></i><span>仪表盘</span>
+            </a>
+            <a href="/upload" class="nav-item {% if active == 'upload' %}active{% endif %}">
+                <i class="ri-upload-cloud-2-line"></i><span>数据管理</span>
+            </a>
+            <a href="/reports" class="nav-item {% if active == 'reports' %}active{% endif %}">
+                <i class="ri-file-chart-line"></i><span>财务报表</span>
+            </a>
+        </nav>
+        <div class="sidebar-footer">
+            <p>SmartLedger v1.0</p>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="top-bar">
+            <h2>{% block page_title %}{% endblock %}</h2>
+            <div class="top-bar-actions">
+                {% block top_actions %}{% endblock %}
+            </div>
+        </header>
+        <div class="content-body">
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+
+    {% block scripts %}{% endblock %}
+</body>
+</html>

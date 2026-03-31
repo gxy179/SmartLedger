@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}仪表盘 - SmartLedger{% endblock %}
+{% block page_title %}仪表盘{% endblock %}
+
+{% block top_actions %}
+<button class="btn btn-primary" onclick="loadDemoData()">
+    <i class="ri-magic-line"></i> 生成演示数据
+</button>
+{% endblock %}
+
+{% block content %}
+<div class="summary-cards" id="summaryCards">
+    <div class="card summary-card">
+        <div class="card-icon income"><i class="ri-arrow-up-circle-line"></i></div>
+        <div class="card-info">
+            <span class="card-label">总收入</span>
+            <span class="card-value" id="totalIncome">¥0.00</span>
+        </div>
+    </div>
+    <div class="card summary-card">
+        <div class="card-icon expense"><i class="ri-arrow-down-circle-line"></i></div>
+        <div class="card-info">
+            <span class="card-label">总支出</span>
+            <span class="card-value" id="totalExpense">¥0.00</span>
+        </div>
+    </div>
+    <div class="card summary-card">
+        <div class="card-icon profit"><i class="ri-funds-line"></i></div>
+        <div class="card-info">
+            <span class="card-label">净利润</span>
+            <span class="card-value" id="netProfit">¥0.00</span>
+        </div>
+    </div>
+    <div class="card summary-card">
+        <div class="card-icon count"><i class="ri-file-list-3-line"></i></div>
+        <div class="card-info">
+            <span class="card-label">交易记录</span>
+            <span class="card-value" id="totalCount">0</span>
+        </div>
+    </div>
+</div>
+
+<div class="chart-row">
+    <div class="card chart-card">
+        <div class="card-header">
+            <h3>月度收支趋势</h3>
+        </div>
+        <div id="trendChart" class="chart-container"></div>
+    </div>
+    <div class="card chart-card">
+        <div class="card-header">
+            <h3>支出分类占比</h3>
+        </div>
+        <div id="categoryChart" class="chart-container"></div>
+    </div>
+</div>
+
+<div class="metrics-row">
+    <div class="card">
+        <div class="card-header"><h3>关键财务指标</h3></div>
+        <div class="metrics-grid" id="metricsGrid"></div>
+    </div>
+    <div class="card">
+        <div class="card-header"><h3>异常交易预警</h3></div>
+        <div class="anomaly-list" id="anomalyList">
+            <p class="empty-hint">暂无异常</p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/dashboard.js"></script>
+{% endblock %}

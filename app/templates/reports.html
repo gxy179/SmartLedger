@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% block title %}财务报表 - SmartLedger{% endblock %}
+{% block page_title %}财务报表{% endblock %}
+
+{% block content %}
+<div class="report-controls card">
+    <div class="control-group">
+        <label>报表类型</label>
+        <select id="reportType" onchange="onReportTypeChange()">
+            <option value="income_statement">利润表</option>
+            <option value="expense_detail">费用明细表</option>
+            <option value="monthly_summary">月度收支汇总</option>
+        </select>
+    </div>
+    <div class="control-group date-range" id="dateRange">
+        <label>起始日期</label>
+        <input type="date" id="startDate">
+        <label>截止日期</label>
+        <input type="date" id="endDate">
+    </div>
+    <div class="control-group year-select" id="yearSelect" style="display:none">
+        <label>年度</label>
+        <select id="reportYear"></select>
+    </div>
+    <div class="control-group">
+        <button class="btn btn-primary" onclick="generateReport()">
+            <i class="ri-file-chart-line"></i> 生成报表
+        </button>
+        <button class="btn btn-secondary" onclick="exportReport()">
+            <i class="ri-download-2-line"></i> 导出Excel
+        </button>
+    </div>
+</div>
+
+<div class="card report-content" id="reportContent">
+    <div class="empty-state">
+        <i class="ri-file-chart-line"></i>
+        <p>选择报表类型和日期范围后，点击"生成报表"</p>
+    </div>
+</div>
+
+<div class="card" style="margin-top:20px" id="reportChartCard" style="display:none">
+    <div class="card-header"><h3>报表可视化</h3></div>
+    <div id="reportChart" class="chart-container"></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const today = new Date();
+const yearStart = new Date(today.getFullYear(), 0, 1);
+document.getElementById('startDate').value = yearStart.toISOString().split('T')[0];
+document.getElementById('endDate').value = today.toISOString().split('T')[0];
+
+fetch('/api/dashboard/years').then(r=>r.json()).then(data=>{
+    const sel = document.getElementById('reportYear');
+    (data.years||[]).forEach(y=>{
+        const opt = document.createElement('option');
+        opt.value = y; opt.textContent = y + '年'; sel.appendChild(opt);
+    });
+    if(!data.years?.length){
+        const opt = document.createElement('option');
+        opt.value = today.getFullYear(); opt.textContent = today.getFullYear() + '年'; sel.appendChild(opt);
+    }
+});
+
+function onReportTypeChange(){
+    const t = document.getElementById('reportType').value;
+    document.getElementById('dateRange').style.display = t==='monthly_summary'?'none':'flex';
+    document.getElementById('yearSelect').style.display = t==='monthly_summary'?'flex':'none';
+}
+
+function generateReport(){
+    const type = document.getElementById('reportType').value;
+    let url = '/api/reports/';
+    if(type==='income_statement') url+='income-statement?start='+document.getElementById('startDate').value+'&end='+document.getElementById('endDate').value;
+    else if(type==='expense_detail') url+='expense-detail?start='+document.getElementById('startDate').value+'&end='+document.getElementById('endDate').value;
+    else url+='monthly-summary?year='+document.getElementById('reportYear').value;
+
+    fetch(url).then(r=>r.json()).then(data=>{
+        renderReport(type, data);
+    });
+}
+
+function renderReport(type, data){
+    const container = document.getElementById('reportContent');
+    const chartCard = document.getElementById('reportChartCard');
+    chartCard.style.display = 'block';
+
+    if(type==='income_statement') renderIncomeStatement(container, data);
+    else if(type==='expense_detail') renderExpenseDetail(container, data);
+    else renderMonthlySummary(container, data);
+}
+
+function renderIncomeStatement(el, d){
+    let html = `<div class="report-header"><h2>${d.title}</h2><p>期间: ${d.period}</p></div>`;
+    html += '<table class="data-table"><thead><tr><th>项目</th><th>金额 (¥)</th></tr></thead><tbody>';
+    html += '<tr class="section-header"><td colspan="2">一、收入</td></tr>';
+    d.income_items.forEach(i=>{ html+=`<tr><td>${i.category}</td><td class="amount income">${formatMoney(i.amount)}</td></tr>`; });
+    html += `<tr class="subtotal"><td>收入合计</td><td class="amount income">${formatMoney(d.total_income)}</td></tr>`;
+    html += '<tr class="section-header"><td colspan="2">二、支出</td></tr>';
+    d.expense_items.forEach(i=>{ html+=`<tr><td>${i.category}</td><td class="amount expense">${formatMoney(i.amount)}</td></tr>`; });
+    html += `<tr class="subtotal"><td>支出合计</td><td class="amount expense">${formatMoney(d.total_expense)}</td></tr>`;
+    html += `<tr class="total-row"><td><strong>净利润</strong></td><td class="amount ${d.net_profit>=0?'income':'expense'}"><strong>${formatMoney(d.net_profit)}</strong></td></tr>`;
+    html += '</tbody></table>';
+    el.innerHTML = html;
+
+    const chart = echarts.init(document.getElementById('reportChart'));
+    chart.setOption({
+        tooltip:{trigger:'item'},
+        legend:{bottom:0},
+        series:[{
+            type:'pie', radius:['40%','70%'],
+            data:[
+                ...d.income_items.map(i=>({name:'[收] '+i.category, value:i.amount, itemStyle:{color:undefined}})),
+                ...d.expense_items.map(i=>({name:'[支] '+i.category, value:i.amount}))
+            ],
+            label:{formatter:'{b}: ¥{c}'}
+        }]
+    });
+    window.addEventListener('resize', ()=>chart.resize());
+}
+
+function renderExpenseDetail(el, d){
+    let html = `<div class="report-header"><h2>${d.title}</h2><p>期间: ${d.period}</p></div>`;
+    html += '<table class="data-table"><thead><tr><th>日期</th><th>描述</th><th>分类</th><th>金额 (¥)</th></tr></thead><tbody>';
+    d.items.forEach(i=>{
+        html+=`<tr><td>${i.date}</td><td>${i.description}</td><td><span class="badge">${i.category}</span></td><td class="amount expense">${formatMoney(Math.abs(i.amount))}</td></tr>`;
+    });
+    html += `<tr class="total-row"><td colspan="3"><strong>合计</strong></td><td class="amount expense"><strong>${formatMoney(d.total)}</strong></td></tr>`;
+    html += '</tbody></table>';
+    el.innerHTML = html;
+
+    const cats = Object.entries(d.category_summary);
+    const chart = echarts.init(document.getElementById('reportChart'));
+    chart.setOption({
+        tooltip:{trigger:'axis'},
+        xAxis:{type:'category', data:cats.map(c=>c[0]), axisLabel:{rotate:30}},
+        yAxis:{type:'value', axisLabel:{formatter:'¥{value}'}},
+        series:[{type:'bar', data:cats.map(c=>c[1]), itemStyle:{color:'#e53935', borderRadius:[4,4,0,0]}, barMaxWidth:50}]
+    });
+    window.addEventListener('resize', ()=>chart.resize());
+}
+
+function renderMonthlySummary(el, d){
+    let html = `<div class="report-header"><h2>${d.title}</h2></div>`;
+    html += '<table class="data-table"><thead><tr><th>月份</th><th>收入 (¥)</th><th>支出 (¥)</th><th>净额 (¥)</th></tr></thead><tbody>';
+    d.data.forEach(m=>{
+        html+=`<tr><td>${m.month}</td><td class="amount income">${formatMoney(m.income)}</td><td class="amount expense">${formatMoney(m.expense)}</td><td class="amount ${m.net>=0?'income':'expense'}">${formatMoney(m.net)}</td></tr>`;
+    });
+    html += '</tbody></table>';
+    el.innerHTML = html;
+
+    const chart = echarts.init(document.getElementById('reportChart'));
+    chart.setOption({
+        tooltip:{trigger:'axis'},
+        legend:{data:['收入','支出','净额'], bottom:0},
+        xAxis:{type:'category', data:d.data.map(m=>m.month)},
+        yAxis:{type:'value', axisLabel:{formatter:'¥{value}'}},
+        series:[
+            {name:'收入', type:'bar', data:d.data.map(m=>m.income), itemStyle:{color:'#43a047', borderRadius:[4,4,0,0]}},
+            {name:'支出', type:'bar', data:d.data.map(m=>m.expense), itemStyle:{color:'#e53935', borderRadius:[4,4,0,0]}},
+            {name:'净额', type:'line', data:d.data.map(m=>m.net), smooth:true, lineStyle:{width:3}, itemStyle:{color:'#1565c0'}}
+        ]
+    });
+    window.addEventListener('resize', ()=>chart.resize());
+}
+
+function exportReport(){
+    const type = document.getElementById('reportType').value;
+    let url = `/api/reports/export?report_type=${type}`;
+    if(type==='monthly_summary'){
+        url += `&year=${document.getElementById('reportYear').value}`;
+    } else {
+        url += `&start=${document.getElementById('startDate').value}&end=${document.getElementById('endDate').value}`;
+    }
+    window.open(url, '_blank');
+}
+
+function formatMoney(n){ return Number(n).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+</script>
+{% endblock %}
